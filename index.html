@@ -28,6 +28,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .fg label{font-size:10px;text-transform:uppercase;letter-spacing:.6px;opacity:.8}
 .fg select{padding:7px 10px;border:1px solid rgba(255,255,255,.3);border-radius:7px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;min-width:120px;cursor:pointer}
 .fg select option{background:#7f1d1d;color:#fff}
+.fg input{padding:7px 10px;border:1px solid rgba(255,255,255,.3);border-radius:7px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;min-width:130px}
+.fg input::placeholder{color:rgba(255,255,255,.65)}
+.lookupBtn{padding:7px 12px;border:1px solid rgba(255,255,255,.3);border-radius:7px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;cursor:pointer;font-weight:600}
+.lookupBtn:hover{background:rgba(255,255,255,.28)}
 .badge{font-size:11px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:99px}
 
 /* KPI row */
@@ -67,6 +71,9 @@ canvas{max-height:280px}
 .chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;letter-spacing:.3px}
 .chip.role-NTP{background:#eff6ff;color:#1d4ed8} .chip.role-TP{background:#f5f3ff;color:#7c3aed}
 .chip.q{background:#f1f5f9;color:#475569;font-weight:600}
+.chip.code{background:#fef3c7;color:#92400e;cursor:pointer}
+.chip.code:hover{background:#fde68a}
+.chip.tag{background:#ecfdf5;color:#065f46}
 .vitem .date{font-size:11px;color:var(--ink2);margin-left:auto}
 .vitem .txt{font-size:13px;line-height:1.55;white-space:pre-wrap}
 .empty{text-align:center;color:var(--ink2);font-size:13px;padding:24px}
@@ -79,6 +86,23 @@ canvas{max-height:280px}
   .hdr{flex-direction:column;align-items:flex-start}
 }
 @media print{.filters{display:none}.card,.kpi{box-shadow:none;border:1px solid #e2e8f0}}
+
+/* Referral code drill-down / lookup modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:999;padding:20px}
+.modal-overlay.open{display:flex}
+.modal-box{background:#fff;border-radius:12px;max-width:640px;width:100%;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eef0f3}
+.modal-head h3{font-size:15px}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:#64748b;line-height:1;padding:0 4px}
+.modal-body{padding:16px 20px;overflow-y:auto}
+.codeRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9}
+.roleTag{font-size:11px;color:var(--ink2)}
+.monthBlock{margin-bottom:18px}
+.monthBlock h4{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2);margin-bottom:8px;border-bottom:1px solid #eef0f3;padding-bottom:4px}
+.qaRow{margin-bottom:10px;font-size:13px}
+.qaRow .qTxt{color:var(--ink2);font-size:12px;margin-bottom:2px}
+.qaRow .aTxt{font-weight:600;white-space:pre-wrap}
+.qaRow .reasonTxt{font-size:12px;color:#92400e;margin-top:3px;font-style:italic;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -95,6 +119,12 @@ canvas{max-height:280px}
       </div>
       <div class="fg"><label>Month</label>
         <select id="fMonth"><option value="ALL">All months</option></select>
+      </div>
+      <div class="fg"><label>Referral Code Lookup</label>
+        <div style="display:flex;gap:6px">
+          <input id="refLookupInput" type="text" placeholder="e.g. 3KEXQKV">
+          <button id="refLookupBtn" type="button" class="lookupBtn">View</button>
+        </div>
       </div>
       <div class="badge" id="respBadge">— responses</div>
     </div>
@@ -135,7 +165,7 @@ canvas{max-height:280px}
   <div class="grid2">
     <div class="card">
       <h3>Rating Breakdown by Question</h3>
-      <div class="hint">Share of 1–5 ratings per satisfaction dimension</div>
+      <div class="hint">Share of 1–5 ratings per satisfaction dimension · click a segment to see referral codes</div>
       <canvas id="stacked"></canvas>
     </div>
     <div class="card">
@@ -148,12 +178,12 @@ canvas{max-height:280px}
   <div class="grid3">
     <div class="card">
       <h3>Agent Connect Frequency</h3>
-      <div class="hint">"How frequently does your agent connect with you?"</div>
+      <div class="hint">"How frequently does your agent connect with you?" · click a slice for referral codes</div>
       <canvas id="freq"></canvas>
     </div>
     <div class="card">
       <h3>Training / Support Demand</h3>
-      <div class="hint">"Would you like more training or support?"</div>
+      <div class="hint">"Would you like more training or support?" · click a slice for referral codes</div>
       <canvas id="training"></canvas>
     </div>
     <div class="card">
@@ -166,12 +196,19 @@ canvas{max-height:280px}
   <div class="card">
     <div class="vhead">
       <div><h3>Partner Verbatims</h3><div class="hint" style="margin:0">Open-ended suggestions, newest first</div></div>
-      <input id="vSearch" type="text" placeholder="Search verbatims…">
+      <input id="vSearch" type="text" placeholder="Search verbatims or referral code…">
     </div>
     <div class="vlist" id="vList"></div>
   </div>
 
   <div class="ftr">Vyapar · Indirect Partner Team · Data refreshed <span id="refreshTime">—</span></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modalTitle"></h3><button class="modal-close" id="modalClose" type="button">&times;</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
 </div>
 
 <script>
@@ -207,7 +244,9 @@ function normalizeRows(rows){
     return {
       date: dt, month: isNaN(dt) ? null : dt.toISOString().slice(0,7),
       userId: String(r.userId||''),
+      referralCode: String(r.partner_referral_code||r.referral_code||'').trim(),
       feedback: String(r.feedback??'').trim(),
+      reason: String(r.reason??'').trim(),
       question: r.questionStatement||'',
       format: r.feedbackFormat||'',
       role: (r.roles||'').includes('NTP') ? 'NTP' : ((r.roles||'').includes('TP') ? 'TP' : 'NTP'),
@@ -289,6 +328,16 @@ function render(){
   charts.stacked = new Chart(document.getElementById('stacked'),{type:'bar',
     data:{labels:dimLabels,datasets:[5,4,3,2,1].map((v,i)=>({label:v+'★',data:dist.map(dd=>dd[i]),backgroundColor:[C.r5,C.r4,C.r3,C.r2,C.r1][i],borderRadius:2}))},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      onHover:(evt,elements)=>{ evt.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+      onClick:(evt,elements)=>{
+        if(!elements.length) return;
+        const el = elements[0];
+        const ratingVal = [5,4,3,2,1][el.datasetIndex];
+        const dimCat = dims[el.index];
+        const matches = data.filter(r=>r.cat===dimCat && !isNaN(num(r)) && num(r)===ratingVal);
+        const {html, count} = codeListHtml(matches);
+        openModal(`${dimLabels[el.index]} — ${ratingVal}★ (${count} partner${count===1?'':'s'})`, html);
+      },
       plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:(ctx)=>ctx.dataset.label+': '+ctx.raw.toFixed(1)+'%'}}},
       scales:{x:{stacked:true,max:100,ticks:{callback:v=>v+'%'},grid:{color:'#f1f5f9'}},y:{stacked:true,grid:{display:false}}}}});
 
@@ -308,7 +357,16 @@ function render(){
   destroy('freq');
   charts.freq = new Chart(document.getElementById('freq'),{type:'doughnut',
     data:{labels:freqOrder,datasets:[{data:freqCounts,backgroundColor:['#16a34a','#4ade80','#fbbf24','#fb923c','#dc2626'],borderWidth:2,borderColor:'#fff'}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},cutout:'55%'}});
+    options:{responsive:true,maintainAspectRatio:false,
+      onHover:(evt,elements)=>{ evt.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+      onClick:(evt,elements)=>{
+        if(!elements.length) return;
+        const label = freqOrder[elements[0].index];
+        const matches = data.filter(r=>r.cat==='Connect Frequency' && r.feedback.toLowerCase()===label.toLowerCase());
+        const {html, count} = codeListHtml(matches);
+        openModal(`Agent Connect Frequency — ${label} (${count} partner${count===1?'':'s'})`, html);
+      },
+      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},cutout:'55%'}});
 
   // ---- Training demand ----
   const tOrder = ['Yes','Maybe','No'];
@@ -316,7 +374,16 @@ function render(){
   destroy('training');
   charts.training = new Chart(document.getElementById('training'),{type:'doughnut',
     data:{labels:tOrder,datasets:[{data:tCounts,backgroundColor:[C.blue,'#93c5fd','#e2e8f0'],borderWidth:2,borderColor:'#fff'}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},cutout:'55%'}});
+    options:{responsive:true,maintainAspectRatio:false,
+      onHover:(evt,elements)=>{ evt.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+      onClick:(evt,elements)=>{
+        if(!elements.length) return;
+        const label = tOrder[elements[0].index];
+        const matches = data.filter(r=>r.cat==='Training Need' && r.feedback.toLowerCase().startsWith(label.toLowerCase()));
+        const {html, count} = codeListHtml(matches);
+        openModal(`Training / Support Demand — ${label} (${count} partner${count===1?'':'s'})`, html);
+      },
+      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},cutout:'55%'}});
 
   // ---- NPS by channel ---- (ignores role filter, honours month filter)
   const month = document.getElementById('fMonth').value;
@@ -337,11 +404,30 @@ function render(){
   document.getElementById('dateRange').textContent = dts.length ? dts[0].toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' – '+dts[dts.length-1].toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
 }
 
+const VSKIP = new Set(['no','no.','n0','nil','none','na','n/a','nothing','ok','-','.','good','its good','good sir','no any problem','everything good']);
+
+// Combines both verbatim sources: open-field "suggestion" answers (r.feedback)
+// AND free-text explanations attached to low ratings (r.reason) — previously
+// only the first kind was shown, silently dropping every reason-column entry.
+function buildVerbatims(data){
+  const out = [];
+  data.forEach(r=>{
+    if(r.cat==='Verbatim' && r.feedback && !VSKIP.has(r.feedback.toLowerCase().trim())){
+      out.push({date:r.date, role:r.role, referralCode:r.referralCode, question:r.question, text:r.feedback, tag:'Suggestion'});
+    }
+    if(r.reason && !VSKIP.has(r.reason.toLowerCase().trim())){
+      const rv = parseFloat(r.feedback);
+      const tag = isNaN(rv) ? 'Why' : ('Why · '+rv+'★ '+r.cat);
+      out.push({date:r.date, role:r.role, referralCode:r.referralCode, question:r.question, text:r.reason, tag});
+    }
+  });
+  return out;
+}
+
 function renderVerbatims(data){
-  const q = (document.getElementById('vSearch').value||'').toLowerCase();
-  const skip = new Set(['no','no.','n0','nil','none','na','n/a','nothing','ok','-','.','good','its good','good sir','no any problem','everything good']);
-  const items = data.filter(r=>r.cat==='Verbatim' && r.feedback && !skip.has(r.feedback.toLowerCase().trim()))
-    .filter(r=>!q || r.feedback.toLowerCase().includes(q))
+  const q = (document.getElementById('vSearch').value||'').trim().toLowerCase();
+  const items = buildVerbatims(data)
+    .filter(r=>!q || r.text.toLowerCase().includes(q) || (r.referralCode||'').toLowerCase().includes(q))
     .sort((a,b)=>b.date-a.date);
   const list = document.getElementById('vList');
   list.innerHTML = items.length ? items.map(r=>`
@@ -349,10 +435,53 @@ function renderVerbatims(data){
       <div class="meta">
         <span class="chip role-${r.role}">${r.role==='NTP'?'Non-TP':'TP'}</span>
         <span class="chip q">${r.question.length>60?r.question.slice(0,60)+'…':r.question}</span>
+        <span class="chip tag">${r.tag}</span>
+        ${r.referralCode?`<span class="chip code" data-code="${r.referralCode}">${r.referralCode}</span>`:''}
         <span class="date">${r.date.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>
       </div>
-      <div class="txt">${r.feedback.replace(/</g,'&lt;')}</div>
+      <div class="txt">${r.text.replace(/</g,'&lt;')}</div>
     </div>`).join('') : '<div class="empty">No verbatims match the current filters.</div>';
+}
+
+/* ---- Referral code modal + lookup ---- */
+// De-dupes matched rows to one entry per referral code, for the click-to-drilldown popups
+function codeListHtml(matches){
+  const seen = new Set();
+  const rowsHtml = matches.filter(r=>{
+    if(!r.referralCode || seen.has(r.referralCode)) return false;
+    seen.add(r.referralCode); return true;
+  }).map(r=>`<div class="codeRow"><span class="chip code" data-code="${r.referralCode}">${r.referralCode}</span><span class="roleTag">${r.role==='NTP'?'Non-TP':'TP'}</span></div>`).join('');
+  return {html: rowsHtml || '<div class="empty">No referral codes found for this selection.</div>', count: seen.size};
+}
+
+function openModal(title, bodyHtml){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+
+function doReferralLookup(rawCode){
+  const code = (rawCode||'').trim();
+  if(!code) return;
+  const rows = ALL.filter(r=>r.referralCode && r.referralCode.toUpperCase()===code.toUpperCase())
+    .sort((a,b)=>a.date-b.date);
+  if(!rows.length){
+    openModal('Referral Code: '+code, '<div class="empty">No submissions found for this referral code.</div>');
+    return;
+  }
+  const role = rows[0].role;
+  const months = [...new Set(rows.map(r=>r.month))].sort();
+  const body = months.map(m=>{
+    const mrows = rows.filter(r=>r.month===m);
+    const itemsHtml = mrows.map(r=>{
+      const ans = (r.feedback||'—').toString().replace(/</g,'&lt;');
+      const reasonHtml = r.reason ? `<div class="reasonTxt">Why: ${r.reason.replace(/</g,'&lt;')}</div>` : '';
+      return `<div class="qaRow"><div class="qTxt">${r.question}</div><div class="aTxt">${ans}</div>${reasonHtml}</div>`;
+    }).join('');
+    return `<div class="monthBlock"><h4>${fmtMonth(m)}</h4>${itemsHtml}</div>`;
+  }).join('');
+  openModal(`Referral Code: ${rows[0].referralCode} · ${role==='NTP'?'Non-TP':'TP'} · ${rows.length} answers`, body);
 }
 
 function populateMonthFilter(){
@@ -372,6 +501,17 @@ function boot(rows, sourceNote){
 document.getElementById('fRole').addEventListener('change', render);
 document.getElementById('fMonth').addEventListener('change', render);
 document.getElementById('vSearch').addEventListener('input', ()=>renderVerbatims(getFiltered()));
+
+document.getElementById('refLookupBtn').addEventListener('click', ()=>doReferralLookup(document.getElementById('refLookupInput').value));
+document.getElementById('refLookupInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ doReferralLookup(e.target.value); } });
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+// Clicking any referral-code chip (in verbatims or in the rating drill-down) opens its full lookup
+document.addEventListener('click', e=>{
+  const chip = e.target.closest('.chip.code');
+  if(chip) doReferralLookup(chip.dataset.code);
+});
 
 if(SHEET_CSV_URL){
   Papa.parse(SHEET_CSV_URL,{download:true,header:true,skipEmptyLines:true,
